@@ -73,7 +73,7 @@ export function Skyline() {
       {houses.map((h, i) => {
         const top = 196 - h.h;
         return (
-          <g key={h.x}>
+          <g key={h.x} className="house" style={{ animationDelay: `${i * 0.09}s` }}>
             {i % 2 ? (
               <path d={`M${h.x} ${top} ${h.x + h.w / 2} ${top - 24} ${h.x + h.w} ${top}Z`} fill="#1b222c" />
             ) : (
@@ -82,7 +82,7 @@ export function Skyline() {
             <rect x={h.x} y={top} width={h.w} height={h.h} fill={h.c} />
             {Array.from({ length: Math.floor((h.h - 50) / 34) }).map((_, row) =>
               [0.18, 0.58].map((f) => (
-                <rect key={`${row}-${f}`} x={h.x + h.w * f} y={top + 14 + row * 34} width={h.w * 0.24} height="22" fill={(row + i) % 3 === 0 ? "#f3d9a4" : "#202936"} stroke="#f6f1e7" strokeWidth="2" />
+                <rect key={`${row}-${f}`} className={(row + i) % 3 === 0 ? "lit" : undefined} x={h.x + h.w * f} y={top + 14 + row * 34} width={h.w * 0.24} height="22" fill={(row + i) % 3 === 0 ? "#f3d9a4" : "#202936"} stroke="#f6f1e7" strokeWidth="2" />
               ))
             )}
             <rect x={h.x + h.w / 2 - 10} y="164" width="20" height="32" fill="#202936" stroke="#f6f1e7" strokeWidth="2" />

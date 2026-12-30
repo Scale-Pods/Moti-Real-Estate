@@ -16,6 +16,7 @@ import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/Segme
 import { Spinner } from "@astryxdesign/core/Spinner";
 import { PageHeader } from "@/components/page-header";
 import { HouseArt } from "@/components/house-art";
+import { DetailDrawer, Facts, openable } from "@/components/detail";
 import { listings } from "@/lib/mock-data";
 import { Sparkles, Copy, Check } from "lucide-react";
 
@@ -47,6 +48,7 @@ export default function ContentStudioPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [output, setOutput] = useState<Output | null>(null);
   const [copied, setCopied] = useState(false);
+  const [openPost, setOpenPost] = useState<(typeof history)[number] | null>(null);
 
   const listing = listings.find((l) => l.id === listingId) ?? listings[0];
 
@@ -224,7 +226,7 @@ export default function ContentStudioPage() {
             {output === "history" ? (
               <VStack gap={4}>
                 {history.map((h) => (
-                  <HStack key={h.id} gap={3} justify="between" align="center">
+                  <HStack key={h.id} gap={3} justify="between" align="center" padding={2} {...openable(`Open ${h.title}`, () => setOpenPost(h))}>
                     <VStack gap={1}>
                       <Text weight="medium">{h.title}</Text>
                       <Text type="supporting" color="secondary">{h.when}</Text>
@@ -243,6 +245,16 @@ export default function ContentStudioPage() {
           </VStack>
         </Card>
       ) : null}
+      <DetailDrawer isOpen={!!openPost} onClose={() => setOpenPost(null)} title={openPost?.title ?? ""} subtitle={openPost?.when}>
+        {openPost ? (
+          <>
+            <div className="art-frame"><HouseArt variant={history.indexOf(openPost)} height={240} label={openPost.title} /></div>
+            <Facts items={openPost.status === "Published"
+              ? [["Status", "Published"], ["Reach", "4,820"], ["Saves and shares", "112"], ["Leads captured", "7"]]
+              : [["Status", openPost.status], ["Goes out", "Tomorrow 9:00 AM"], ["Channels", "Instagram, Facebook"], ["Approved by", "Moti Shiferaw"]]} />
+          </>
+        ) : null}
+      </DetailDrawer>
     </VStack>
   );
 }

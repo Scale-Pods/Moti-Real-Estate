@@ -5,11 +5,13 @@ import { Text } from "@astryxdesign/core/Text";
 import { Badge } from "@astryxdesign/core/Badge";
 import { HouseArt } from "@/components/house-art";
 import { money, type Listing } from "@/lib/mock-data";
+import { openable } from "@/components/detail";
 
 const statusTone = { Active: "success", Pending: "warning", "Coming soon": "info" } as const;
 
-export function ListingCard({ listing, variant }: { listing: Listing; variant: number }) {
+export function ListingCard({ listing, variant, onOpen }: { listing: Listing; variant: number; onOpen: () => void }) {
   return (
+    <div {...openable(`Open ${listing.address}`, onOpen)} className="lift rowopen">
     <Card padding={0} elevation="none">
       <VStack gap={0}>
         <HouseArt variant={variant} height={160} label={`Illustration of ${listing.address}`} />
@@ -26,5 +28,6 @@ export function ListingCard({ listing, variant }: { listing: Listing; variant: n
         </VStack>
       </VStack>
     </Card>
+    </div>
   );
 }

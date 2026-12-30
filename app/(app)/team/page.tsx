@@ -14,6 +14,9 @@ import { Table } from "@astryxdesign/core/Table";
 import { Divider } from "@astryxdesign/core/Divider";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
+import { DetailDrawer, Facts, Section } from "@/components/detail";
+import { agentDetails } from "@/lib/mock-details";
+import { useState } from "react";
 import { agents, brokerage, money, teamTotals, type Agent } from "@/lib/mock-data";
 
 const goalMid = (brokerage.goal2027.low + brokerage.goal2027.high) / 2;
@@ -27,6 +30,8 @@ function paceTone(a: Agent): "success" | "warning" | "error" {
 }
 
 export default function TeamPage() {
+  const [open, setOpen] = useState<Agent | null>(null);
+  const extra = open ? agentDetails[open.id] : null;
   const ranked = [...agents].sort((a, b) => b.volumeYTD - a.volumeYTD);
 
   return (
@@ -71,8 +76,8 @@ export default function TeamPage() {
                 renderCell: (a: Agent) => (
                   <HStack gap={3} align="center">
                     <Avatar name={a.name} size="sm" tooltip={false} />
-                    <VStack gap={1}>
-                      <Text weight="medium" textWrap="nowrap">{a.name}</Text>
+                    <VStack gap={1} align="start">
+                      <Button label={a.name} variant="ghost" size="sm" onClick={() => setOpen(a)} />
                       <Text type="supporting" color="secondary" textWrap="nowrap">{a.role}</Text>
                     </VStack>
                   </HStack>
@@ -160,6 +165,21 @@ export default function TeamPage() {
           </VStack>
         </Card>
       </Grid>
+      <DetailDrawer isOpen={!!open} onClose={() => setOpen(null)} title={open?.name ?? ""} subtitle={open ? `${open.role} · ${open.market}` : undefined}>
+        {open && extra ? (
+          <>
+            <Facts items={[["Volume YTD", money(open.volumeYTD)], ["Goal", money(open.volumeGoal)], ["Median response", `${open.responseMinutes} min`], ["Email", extra.email]]} />
+            <Section title="This week">
+              {extra.weekly.map(([label, value, target]) => (
+                <ProgressBar key={label} label={`${label}: ${value} of ${target}`} value={value} max={target} variant={value >= target ? "success" : "warning"} />
+              ))}
+            </Section>
+            <Section title="Pipeline"><Facts items={extra.pipeline} /></Section>
+            <Section title="Coaching note"><Text>{extra.coaching}</Text></Section>
+            <Button label="Schedule one-on-one" variant="primary" />
+          </>
+        ) : null}
+      </DetailDrawer>
     </VStack>
   );
 }

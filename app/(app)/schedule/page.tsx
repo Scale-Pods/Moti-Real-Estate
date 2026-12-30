@@ -14,6 +14,8 @@ import { Switch } from "@astryxdesign/core/Switch";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
+import { DetailDrawer, Facts, Section, Timeline, openable } from "@/components/detail";
+import { appointmentDetails } from "@/lib/mock-details";
 import { appointments, type Appointment } from "@/lib/mock-data";
 import { Clock, MapPin, Bell } from "lucide-react";
 
@@ -28,6 +30,9 @@ const kindTone: Record<Appointment["kind"], "info" | "success" | "warning" | "ne
 export default function SchedulePage() {
   const [day, setDay] = useState<"Today" | "Tomorrow" | "Thu">("Today");
   const [autoReminders, setAutoReminders] = useState(true);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = appointments.find((a) => a.id === openId);
+  const extra = open ? appointmentDetails[open.id] : null;
   const visible = appointments.filter((a) => a.day === day);
 
   return (
@@ -63,7 +68,7 @@ export default function SchedulePage() {
             ) : (
               visible.map((a) => (
                 <VStack key={a.id} gap={3}>
-                  <HStack gap={3} justify="between" align="start">
+                  <HStack gap={3} justify="between" align="start" padding={2} {...openable(`Open ${a.title}`, () => setOpenId(a.id))}>
                     <VStack gap={1}>
                       <HStack gap={2} align="center">
                         <Clock size={16} />
@@ -113,6 +118,24 @@ export default function SchedulePage() {
           </VStack>
         </Card>
       </Grid>
+      <DetailDrawer isOpen={!!open} onClose={() => setOpenId(null)} title={open?.title ?? ""} subtitle={open ? `${open.day} at ${open.time} · ${open.location}` : undefined}>
+        {open && extra ? (
+          <>
+            <Facts items={[["Client", open.client], ["Phone", extra.phone], ["Agent", open.agent], ["Status", open.confirmed ? "Confirmed" : "Awaiting confirmation"]]} />
+            <Text color="secondary">{extra.note}</Text>
+            <Section title="To prepare">
+              {extra.prep.map((p) => <Text key={p}>• {p}</Text>)}
+            </Section>
+            <Section title="Reminders">
+              <Timeline items={extra.log} />
+            </Section>
+            <HStack gap={2}>
+              <Button label="Send reminder now" variant="primary" />
+              <Button label="Reschedule" variant="secondary" />
+            </HStack>
+          </>
+        ) : null}
+      </DetailDrawer>
     </VStack>
   );
 }

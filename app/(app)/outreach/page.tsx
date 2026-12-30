@@ -12,12 +12,17 @@ import { Divider } from "@astryxdesign/core/Divider";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
-import { cadence, leads } from "@/lib/mock-data";
+import { cadence, leads, type Lead } from "@/lib/mock-data";
+import { conversations } from "@/lib/mock-conversations";
+import { LeadConversation } from "@/components/conversation";
+import { DetailDrawer, openable } from "@/components/detail";
+import { useState } from "react";
 import { MessageCircle, Mail, Phone } from "lucide-react";
 
 const channelIcon = { WhatsApp: MessageCircle, Email: Mail, Voice: Phone } as const;
 
 export default function OutreachPage() {
+  const [selected, setSelected] = useState<Lead | null>(null);
   const inCadence = leads.filter((l) => l.stage !== "Nurture");
 
   return (
@@ -62,14 +67,14 @@ export default function OutreachPage() {
       <Card padding={6} elevation="none">
         <VStack gap={4}>
           <HStack gap={3} justify="between" align="center">
-            <Heading level={3}>Leads in motion</Heading>
-            <Text type="supporting" color="secondary">Sorted by reply, then score</Text>
+            <Heading level={3}>Conversations</Heading>
+            <Text type="supporting" color="secondary">Select a lead to open the chat, email or call</Text>
           </HStack>
-          {[...inCadence]
+          {[...leads]
             .sort((a, b) => Number(b.replied) - Number(a.replied) || b.score - a.score)
             .map((l) => (
               <VStack key={l.id} gap={3}>
-                <HStack gap={3} align="center" justify="between">
+                <HStack gap={3} align="center" justify="between" padding={2} {...openable(`Open conversation with ${l.name}`, () => setSelected(l))}>
                   <HStack gap={3} align="center">
                     <Avatar name={l.name} size="sm" tooltip={false} />
                     <VStack gap={1}>
@@ -78,6 +83,7 @@ export default function OutreachPage() {
                     </VStack>
                   </HStack>
                   <HStack gap={3} align="center">
+                    {conversations[l.id] ? <Badge label={conversations[l.id].primary === "Voice" ? "Voice call" : conversations[l.id].primary} variant="info" icon={(() => { const Icon = channelIcon[conversations[l.id].primary]; return <Icon size={14} />; })()} /> : null}
                     <Text type="supporting" color="secondary">Day {l.cadenceDay} of 7</Text>
                     <Badge label={l.replied ? "Replied" : "Waiting"} variant={l.replied ? "success" : "neutral"} />
                   </HStack>
@@ -87,6 +93,9 @@ export default function OutreachPage() {
             ))}
         </VStack>
       </Card>
+      <DetailDrawer isOpen={!!selected} onClose={() => setSelected(null)} title={selected?.name ?? ""} subtitle={selected ? `${selected.intent} · ${selected.area} · ${selected.agent}` : undefined} width={560}>
+        {selected ? <LeadConversation key={selected.id} leadId={selected.id} name={selected.name} /> : null}
+      </DetailDrawer>
     </VStack>
   );
 }

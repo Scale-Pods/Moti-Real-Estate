@@ -17,9 +17,11 @@ import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
 import { Skyline } from "@/components/house-art";
 import { ListingCard } from "@/components/listing-card";
+import { ListingDetail } from "@/components/listing-detail";
+import { useState } from "react";
 import {
   appointments, agents, leads, listings, monthlyVolume, pipelineByStage, weekAppointments,
-  transactions, brokerage, money, contractedVolume2027, teamTotals,
+  transactions, brokerage, money, contractedVolume2027, teamTotals, type Listing,
 } from "@/lib/mock-data";
 
 const goalMid = (brokerage.goal2027.low + brokerage.goal2027.high) / 2;
@@ -27,6 +29,7 @@ const progress = Math.round((contractedVolume2027 / goalMid) * 100);
 const stageTotal = pipelineByStage.reduce((s, p) => s + p.count, 0);
 
 export default function OverviewPage() {
+  const [openListing, setOpenListing] = useState<Listing | null>(null);
   return (
     <VStack gap={6} padding={8}>
       <PageHeader
@@ -74,16 +77,16 @@ export default function OverviewPage() {
                 <AreaChart data={monthlyVolume} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                   <defs>
                     <linearGradient id="actual" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" style={{ stopColor: dataVars["--color-data-categorical-blue"] }} stopOpacity={0.22} />
-                      <stop offset="100%" style={{ stopColor: dataVars["--color-data-categorical-blue"] }} stopOpacity={0} />
+                      <stop offset="0%" style={{ stopColor: dataVars["--color-data-categorical-teal"] }} stopOpacity={0.22} />
+                      <stop offset="100%" style={{ stopColor: dataVars["--color-data-categorical-teal"] }} stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid vertical={false} stroke="currentColor" strokeOpacity={0.12} />
                   <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
                   <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: "currentColor" }} tickFormatter={(v) => `$${v}M`} />
                   <Tooltip formatter={(v) => `$${Number(v).toFixed(1)}M`} />
-                  <Area type="monotone" dataKey="actual2026" name="2026 actual" stroke={dataVars["--color-data-categorical-blue"]} strokeWidth={2} fill="url(#actual)" />
-                  <Line type="monotone" dataKey="plan2027" name="2027 plan" stroke="currentColor" strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
+                  <Area type="monotone" dataKey="actual2026" name="2026 actual" stroke={dataVars["--color-data-categorical-teal"]} strokeWidth={2} fill="url(#actual)" />
+                  <Line type="monotone" dataKey="plan2027" name="2027 plan" stroke={dataVars["--color-data-categorical-orange"]} strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -172,10 +175,11 @@ export default function OverviewPage() {
         </HStack>
         <Grid columns={{ minWidth: 220, repeat: "fit" }} gap={4}>
           {listings.slice(0, 4).map((l, i) => (
-            <ListingCard key={l.id} listing={l} variant={i} />
+            <ListingCard key={l.id} listing={l} variant={i} onOpen={() => setOpenListing(l)} />
           ))}
         </Grid>
       </VStack>
+      <ListingDetail listing={openListing} onClose={() => setOpenListing(null)} />
     </VStack>
   );
 }

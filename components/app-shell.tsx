@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { NewLeadDialog } from "@/components/new-lead-dialog";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { SideNav } from "@astryxdesign/core/SideNav";
 import { SideNavHeading } from "@astryxdesign/core/SideNav";
@@ -54,6 +55,7 @@ const sections = [
 
 export function AppShellFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const [newLeadOpen, setNewLeadOpen] = useState(false);
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
@@ -70,7 +72,7 @@ export function AppShellFrame({ children }: { children: ReactNode }) {
           }
           endContent={
             <HStack gap={3}>
-              <Button label="New lead" variant="primary" size="sm" icon={<Plus size={16} />} />
+              <Button label="New lead" variant="primary" size="sm" icon={<Plus size={16} />} onClick={() => setNewLeadOpen(true)} />
               <Avatar name={brokerage.owner} size="sm" tooltip={brokerage.owner} />
             </HStack>
           }
@@ -78,8 +80,10 @@ export function AppShellFrame({ children }: { children: ReactNode }) {
       }
       sideNav={
         <SideNav
+          collapsible={{ hasButton: true, buttonLabel: "Minimize menu" }}
           header={
             <SideNavHeading
+              icon={<Building2 size={20} />}
               heading="MRE Group"
               subheading="DC · Maryland · Virginia"
             />
@@ -102,7 +106,10 @@ export function AppShellFrame({ children }: { children: ReactNode }) {
         </SideNav>
       }
     >
-      {children}
+      <div key={pathname} className="page-enter">
+        {children}
+      </div>
+      <NewLeadDialog isOpen={newLeadOpen} onClose={() => setNewLeadOpen(false)} />
     </AppShell>
   );
 }

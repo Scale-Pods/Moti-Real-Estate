@@ -15,18 +15,24 @@ import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
+import { DetailDrawer, Facts, Section, Timeline, openable } from "@/components/detail";
+import { transactionDetails } from "@/lib/mock-details";
 import { transactions, contractMilestones, money, contractedVolume2027, type Transaction } from "@/lib/mock-data";
-import { Calendar, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
 
 const riskTone = { "On track": "success", Watch: "warning", "At risk": "error" } as const;
 
 export default function TransactionsPage() {
-  const [selectedId, setSelectedId] = useState(transactions[0].id);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [risk, setRisk] = useState<"all" | Transaction["risk"]>("all");
-  const [done, setDone] = useState<Record<string, boolean>>({ "Earnest money": true, Inspection: true });
+  const [done, setDone] = useState<Record<string, boolean>>({
+    "T-0931:Earnest money": true, "T-0931:Inspection": true, "T-0931:Appraisal": true, "T-0931:Financing": true,
+    "T-0926:Earnest money": true, "T-0926:Inspection": true, "T-0919:Earnest money": true,
+  });
 
   const rows = transactions.filter((t) => risk === "all" || t.risk === risk);
-  const active = transactions.find((t) => t.id === selectedId) ?? transactions[0];
+  const active = transactions.find((t) => t.id === selectedId);
+  const extra = active ? transactionDetails[active.id] : null;
 
   return (
     <VStack gap={6} padding={8}>
@@ -44,7 +50,6 @@ export default function TransactionsPage() {
         <StatCard label="At risk" value={String(transactions.filter((t) => t.risk === "At risk").length)} change="Inspection response overdue" changeTone="down" />
       </Grid>
 
-      <Grid columns={{ minWidth: 340, repeat: "fit" }} gap={4}>
         <Card padding={6} elevation="none">
           <VStack gap={5}>
             <HStack gap={3} justify="between" align="center">
@@ -58,9 +63,10 @@ export default function TransactionsPage() {
             </HStack>
             {rows.map((t) => (
               <VStack key={t.id} gap={3}>
+                <VStack gap={3} padding={2} {...openable(`Open ${t.property}`, () => setSelectedId(t.id))}>
                 <HStack gap={3} justify="between" align="start">
-                  <VStack gap={1} align="start">
-                    <Button label={t.property} variant="ghost" size="sm" onClick={() => setSelectedId(t.id)} />
+                  <VStack gap={1}>
+                    <Text weight="semibold">{t.property}</Text>
                     <Text type="supporting" color="secondary">{t.id} · {t.client} · {t.agent}</Text>
                   </VStack>
                   <VStack gap={1} align="end">
@@ -70,44 +76,45 @@ export default function TransactionsPage() {
                 </HStack>
                 <ProgressBar label={`${t.property} documents`} value={t.docsDone} max={t.docsTotal} hasValueLabel formatValueLabel={(v, m) => `${v} of ${m} docs`} />
                 <Text type="supporting" color="secondary">Stage: {t.stage} · Next: {t.nextDeadline}</Text>
+                </VStack>
                 <Divider variant="subtle" />
               </VStack>
             ))}
           </VStack>
         </Card>
 
-        <Card padding={6} elevation="none">
-          <VStack gap={5}>
-            <VStack gap={1}>
-              <Text type="label" color="secondary">{active.id}</Text>
-              <Heading level={3}>{active.property}</Heading>
-              <Text color="secondary">{active.client} · settlement {active.settlement}</Text>
-            </VStack>
-            <Divider variant="subtle" />
-            <VStack gap={3}>
-              <Text type="label" color="secondary">Milestones</Text>
-              {contractMilestones.map((m) => (
-                <CheckboxInput
-                  key={m}
-                  label={m}
-                  value={!!done[m]}
-                  onChange={(checked) => setDone((d) => ({ ...d, [m]: checked }))}
-                />
+      <DetailDrawer isOpen={!!active} onClose={() => setSelectedId(null)} title={active?.property ?? ""} subtitle={active ? `${active.id} · ${active.client}` : undefined} width={560}>
+        {active && extra ? (
+          <>
+            <HStack gap={2} justify="between" align="center">
+              <Text type="display-3" weight="medium" hasTabularNumbers>{money(active.price)}</Text>
+              <Badge label={active.risk} variant={riskTone[active.risk]} />
+            </HStack>
+            <Text color="secondary">{extra.note}</Text>
+            <Facts items={[["Stage", active.stage], ["Settlement", active.settlement], ["Agent", active.agent], ["Next deadline", active.nextDeadline]]} />
+            <Section title="Parties"><Facts items={extra.parties} /></Section>
+            <Section title="Money"><Facts items={extra.money} /></Section>
+            <Section title="Key dates"><Timeline items={extra.activity} /></Section>
+            <Section title={`Documents · ${active.docsDone} of ${active.docsTotal} received`}>
+              {extra.documents.map((doc) => (
+                <HStack key={doc.name} gap={2} justify="between" align="center">
+                  <HStack gap={2} align="center"><FileText size={16} /><Text>{doc.name}</Text></HStack>
+                  <Badge label={doc.received ? "Received" : "Outstanding"} variant={doc.received ? "success" : "warning"} />
+                </HStack>
               ))}
-            </VStack>
-            <Divider variant="subtle" />
-            <HStack gap={2} align="center">
-              <Calendar size={16} />
-              <Text>{active.nextDeadline}</Text>
+            </Section>
+            <Section title="Milestones">
+              {contractMilestones.map((m) => (
+                <CheckboxInput key={m} label={m} value={!!done[`${active.id}:${m}`]} onChange={(checked) => setDone((d) => ({ ...d, [`${active.id}:${m}`]: checked }))} />
+              ))}
+            </Section>
+            <HStack gap={2}>
+              <Button label="Request missing documents" variant="primary" />
+              <Button label="Message client" variant="secondary" />
             </HStack>
-            <HStack gap={2} align="center">
-              <FileText size={16} />
-              <Text>{active.docsDone} of {active.docsTotal} documents received</Text>
-            </HStack>
-            <Button label="Open file" variant="secondary" />
-          </VStack>
-        </Card>
-      </Grid>
+          </>
+        ) : null}
+      </DetailDrawer>
 
       <Text type="supporting" color="secondary">
         2027 contracted volume across the pipeline: {money(contractedVolume2027)}. Demo data.

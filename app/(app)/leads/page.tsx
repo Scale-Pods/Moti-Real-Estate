@@ -12,12 +12,16 @@ import { Table } from "@astryxdesign/core/Table";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
-import { Drawer } from "@astryxdesign/core/Drawer";
-import { Divider } from "@astryxdesign/core/Divider";
 import { Grid } from "@astryxdesign/core/Grid";
+import { Divider } from "@astryxdesign/core/Divider";
+import { DetailDrawer, Facts, Section, Timeline, openable } from "@/components/detail";
+import { leadFunnel, leadProfiles, leadSources } from "@/lib/mock-details";
+import { LeadConversation } from "@/components/conversation";
+import { ImportLeadsDialog } from "@/components/import-leads-dialog";
+import { useLeads } from "@/lib/lead-store";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
-import { leads, pipelineByStage, type Lead, type LeadStage } from "@/lib/mock-data";
+import { listings, money, pipelineByStage, type Lead, type LeadStage } from "@/lib/mock-data";
 import { ExternalLink } from "lucide-react";
 
 const stageTone: Record<LeadStage, "neutral" | "info" | "success" | "warning"> = {
@@ -35,18 +39,20 @@ function scoreBand(score: number) {
 }
 
 export default function LeadsPage() {
+  const allLeads = useLeads();
+  const [importOpen, setImportOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState<"all" | LeadStage>("all");
   const [selected, setSelected] = useState<Lead | null>(null);
 
   const rows = useMemo(
     () =>
-      leads.filter(
+      allLeads.filter(
         (l) =>
           (stage === "all" || l.stage === stage) &&
           (query === "" || `${l.name} ${l.area} ${l.agent}`.toLowerCase().includes(query.toLowerCase()))
       ),
-    [query, stage]
+    [allLeads, query, stage]
   );
 
   return (
@@ -55,7 +61,7 @@ export default function LeadsPage() {
         eyebrow="Pipeline · Follow Up Boss is the system of record"
         title="Leads"
         description="Every inbound lead is scored, routed to the right agent and synced to your CRM."
-        actions={<Button label="Import leads" variant="secondary" size="sm" />}
+        actions={<Button label="Import leads" variant="secondary" size="sm" onClick={() => setImportOpen(true)} />}
       />
 
       <Grid columns={{ minWidth: 200, repeat: "fit" }} gap={4}>
@@ -63,6 +69,42 @@ export default function LeadsPage() {
         <StatCard label="Median first response" value="7 min" change="Target under 10 min" />
         <StatCard label="Qualified this week" value="11" change="6 with a timeline under 3 months" />
         <StatCard label="Reply rate, outreach" value="38%" change="+5 pts vs last month" changeTone="up" />
+      </Grid>
+
+      <Grid columns={{ minWidth: 280, repeat: "fit" }} gap={4}>
+        <Card padding={6} elevation="none">
+          <VStack gap={3}>
+            <Heading level={3}>Lead sources</Heading>
+            <Text type="supporting" color="secondary">Last 30 days, 168 leads</Text>
+            {leadSources.map(([source, count]) => (
+              <ProgressBar key={source} label={source} value={count} max={leadSources[0][1]} hasValueLabel formatValueLabel={(value) => `${value}`} />
+            ))}
+          </VStack>
+        </Card>
+        <Card padding={6} elevation="none">
+          <VStack gap={3}>
+            <Heading level={3}>Conversion funnel</Heading>
+            <Text type="supporting" color="secondary">From capture to booked appointment</Text>
+            {leadFunnel.map(([step, count]) => (
+              <ProgressBar key={step} label={step} value={count} max={leadFunnel[0][1]} hasValueLabel formatValueLabel={(value, max) => `${value} · ${Math.round((value / max) * 100)}%`} />
+            ))}
+          </VStack>
+        </Card>
+        <Card padding={6} elevation="none">
+          <VStack gap={3}>
+            <Heading level={3}>Act on these next</Heading>
+            <Text type="supporting" color="secondary">Highest scores first</Text>
+            {[...allLeads].sort((x, y) => y.score - x.score).slice(0, 4).map((l) => (
+              <VStack key={l.id} gap={1} padding={2} {...openable(`View lead ${l.name}`, () => setSelected(l))}>
+                <HStack gap={2} justify="between">
+                  <Text weight="medium">{l.name}</Text>
+                  <Badge label={`${l.score}`} variant={scoreBand(l.score).variant} />
+                </HStack>
+                <Text type="supporting" color="secondary">{leadProfiles[l.id].next}</Text>
+              </VStack>
+            ))}
+          </VStack>
+        </Card>
       </Grid>
 
       <Card padding={6} elevation="none">
@@ -91,6 +133,13 @@ export default function LeadsPage() {
             ))}
           </SegmentedControl>
 
+          <div
+            className="rows-open"
+            onClick={(e) => {
+              const row = (e.target as HTMLElement).closest<HTMLTableRowElement>("tbody tr");
+              if (row && rows[row.sectionRowIndex]) setSelected(rows[row.sectionRowIndex]);
+            }}
+          >
           <Table
             data={rows}
             idKey="id"
@@ -143,11 +192,13 @@ export default function LeadsPage() {
                   <VStack gap={1}>
                     <Text>{l.lastTouch}</Text>
                     <Text type="supporting" color="secondary">{l.replied ? "Replied" : "No reply yet"} · day {l.cadenceDay}</Text>
+                    <Text type="supporting">Next: {leadProfiles[l.id].next}</Text>
                   </VStack>
                 ),
               },
             ]}
           />
+          </div>
         </VStack>
       </Card>
 
@@ -170,33 +221,49 @@ export default function LeadsPage() {
         </VStack>
       </Card>
 
-      <Drawer isOpen={selected !== null} onOpenChange={(open) => !open && setSelected(null)} label="Lead details" width={440}>
+      <ImportLeadsDialog isOpen={importOpen} onClose={() => setImportOpen(false)} />
+
+      <DetailDrawer isOpen={!!selected} onClose={() => setSelected(null)} title={selected?.name ?? ""} subtitle={selected ? `${selected.id} · ${selected.source}` : undefined} width={560}>
         {selected ? (
-          <VStack gap={5} padding={6}>
-            <VStack gap={1}>
-              <Text type="label" color="secondary">{selected.id}</Text>
-              <Heading level={2}>{selected.name}</Heading>
-              <Text color="secondary">{selected.intent} · {selected.area} · {selected.source}</Text>
-            </VStack>
+          <>
             <VStack gap={2}>
               <Text type="label" color="secondary">Qualification score</Text>
               <ProgressBar label="Lead score" value={selected.score} max={100} hasValueLabel />
             </VStack>
-            <Divider variant="subtle" />
-            <Grid columns={2} gap={4}>
-              <VStack gap={1}><Text type="label" color="secondary">Budget</Text><Text>{selected.budget}</Text></VStack>
-              <VStack gap={1}><Text type="label" color="secondary">Timeframe</Text><Text>{selected.timeframe}</Text></VStack>
-              <VStack gap={1}><Text type="label" color="secondary">Agent</Text><Text>{selected.agent}</Text></VStack>
-              <VStack gap={1}><Text type="label" color="secondary">Cadence</Text><Text>Day {selected.cadenceDay}</Text></VStack>
-            </Grid>
-            <Divider variant="subtle" />
+            <Facts items={[["Looking to", `${selected.intent} in ${selected.area}`], ["Budget", selected.budget], ["Timeframe", selected.timeframe], ["Routed to", selected.agent]]} />
             <HStack gap={2}>
               <Button label="Open in Follow Up Boss" variant="secondary" icon={<ExternalLink size={16} />} />
               <Button label="Book a showing" variant="primary" />
             </HStack>
-          </VStack>
+            <Section title="Contact">
+              <Facts items={[["Phone", leadProfiles[selected.id].phone], ["Email", leadProfiles[selected.id].email], ["Prefers", leadProfiles[selected.id].contactBy], ["Financing", leadProfiles[selected.id].financing]]} />
+            </Section>
+            <Section title="Looking for">
+              <HStack gap={2} wrap="wrap">
+                {leadProfiles[selected.id].wants.map((w) => <Badge key={w} label={w} variant="neutral" />)}
+              </HStack>
+              <Text color="secondary">{leadProfiles[selected.id].notes}</Text>
+              <Text weight="medium">Next step: {leadProfiles[selected.id].next}</Text>
+              {listings.filter((h) => leadProfiles[selected.id].matches.includes(h.id)).map((h) => (
+                <Text key={h.id} type="supporting">Matching listing: {h.address}, {h.area} · {money(h.price)}</Text>
+              ))}
+            </Section>
+            <Section title="Activity">
+              <Timeline
+                items={[
+                  { title: "Lead captured", meta: `From ${selected.source}`, done: true },
+                  { title: "Scored and routed", meta: `Score ${selected.score}, assigned to ${selected.agent}`, done: true },
+                  { title: selected.replied ? "Replied" : "Waiting for a reply", meta: selected.lastTouch, done: selected.replied },
+                  { title: "Appointment", meta: selected.stage === "Appointment" ? "Booked" : "Not booked yet", done: selected.stage === "Appointment" },
+                ]}
+              />
+            </Section>
+            <Section title="Conversation">
+              <LeadConversation key={selected.id} leadId={selected.id} name={selected.name} />
+            </Section>
+          </>
         ) : null}
-      </Drawer>
+      </DetailDrawer>
     </VStack>
   );
 }
