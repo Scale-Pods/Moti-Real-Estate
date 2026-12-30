@@ -13,16 +13,21 @@ import { Avatar } from "@astryxdesign/core/Avatar";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
 import { cadence, leads, type Lead } from "@/lib/mock-data";
-import { conversations } from "@/lib/mock-conversations";
+import { conversations, type Channel } from "@/lib/mock-conversations";
 import { LeadConversation } from "@/components/conversation";
 import { DetailDrawer, openable } from "@/components/detail";
 import { useState } from "react";
+import { TabList, Tab } from "@astryxdesign/core/TabList";
+import { TemplateEditor } from "@/components/template-editor";
+import { ChannelPanel } from "@/components/channel-panel";
 import { MessageCircle, Mail, Phone } from "lucide-react";
 
 const channelIcon = { WhatsApp: MessageCircle, Email: Mail, Voice: Phone } as const;
 
 export default function OutreachPage() {
   const [selected, setSelected] = useState<Lead | null>(null);
+  const [tab, setTab] = useState("all");
+  const [editing, setEditing] = useState(false);
   const inCadence = leads.filter((l) => l.stage !== "Nurture");
 
   return (
@@ -31,9 +36,20 @@ export default function OutreachPage() {
         eyebrow="Outreach · Seven-day lead journey"
         title="Outreach"
         description="Every new lead follows the same cadence across WhatsApp, email and calls until they reply or book."
-        actions={<Button label="Edit templates" variant="secondary" size="sm" />}
+        actions={<Button label="Edit templates" variant="secondary" size="sm" onClick={() => setEditing(true)} />}
       />
 
+      <TabList value={tab} onChange={setTab} hasDivider>
+        <Tab value="all" label="All channels" />
+        <Tab value="WhatsApp" label="WhatsApp" icon={<MessageCircle size={16} />} />
+        <Tab value="Email" label="Email" icon={<Mail size={16} />} />
+        <Tab value="Voice" label="AI calls" icon={<Phone size={16} />} />
+      </TabList>
+
+      {tab !== "all" ? (
+        <ChannelPanel key={tab} channel={tab as Channel} />
+      ) : (
+        <VStack gap={6}>
       <Grid columns={{ minWidth: 200, repeat: "fit" }} gap={4}>
         <StatCard label="Leads in a cadence" value={String(inCadence.length)} change="Across 5 active loops" />
         <StatCard label="Replied in this cadence" value="38%" change="+5 pts vs last month" changeTone="up" />
@@ -96,6 +112,9 @@ export default function OutreachPage() {
       <DetailDrawer isOpen={!!selected} onClose={() => setSelected(null)} title={selected?.name ?? ""} subtitle={selected ? `${selected.intent} · ${selected.area} · ${selected.agent}` : undefined} width={560}>
         {selected ? <LeadConversation key={selected.id} leadId={selected.id} name={selected.name} /> : null}
       </DetailDrawer>
+        </VStack>
+      )}
+      <TemplateEditor isOpen={editing} initial={tab === "all" ? "WhatsApp" : (tab as Channel)} onClose={() => setEditing(false)} />
     </VStack>
   );
 }

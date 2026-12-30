@@ -32,6 +32,11 @@ export function addLead({ phone, email, notes, ...lead }: NewLead) {
   listeners.forEach((notify) => notify());
 }
 
+export function reassignLeads(from: string, to: string) {
+  current = current.map((l) => (l.agent === from ? { ...l, agent: to } : l));
+  listeners.forEach((notify) => notify());
+}
+
 const subscribe = (notify: () => void) => {
   listeners.add(notify);
   return () => { listeners.delete(notify); };

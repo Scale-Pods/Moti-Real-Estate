@@ -103,3 +103,28 @@ export const conversations: Record<string, Conversation> = {
     },
   },
 };
+
+const extraEmail = (subject: string, body: string, time: string, opened: string): MailMsg[] => [{ from: "team", subject, body, time, opened }];
+conversations["FUB-10469"].email = extraEmail("Townhomes under $700K in Silver Spring", "Hi Grace,\n\nTwo new townhomes came up this morning. Shall I set up a visit?\n\nJordan", "Today 10:10 AM", "Not opened yet");
+conversations["FUB-10419"].email = extraEmail("Your Rockville market snapshot", "Hi Sofia,\n\nHere is what sold near your budget in Rockville this month.\n\nJordan", "Today 8:35 AM", "Not opened yet");
+conversations["FUB-10482"].call = {
+  when: "Monday, 6:30 PM", duration: "1:36", seconds: 96, outcome: "Qualified",
+  summary: "Aisha is pre-approved and wants to move by March. Asked for Saturday tours.",
+  captured: [["Timeline", "By March"], ["Budget", "Up to $1.1M"]],
+  transcript: [
+    { who: "AI", text: "Hi Aisha, this is the MRE Group assistant. Are you still hoping to move this spring?", at: "0:02" },
+    { who: "Lead", text: "Yes, by March if we can. We're pre-approved.", at: "0:20" },
+    { who: "AI", text: "Great. Would Saturday tours in Bethesda suit you?", at: "0:52" },
+    { who: "Lead", text: "Saturday morning works.", at: "1:14" },
+  ],
+};
+conversations["FUB-10477"].call = {
+  when: "Tuesday, 12:10 PM", duration: "0:39", seconds: 39, outcome: "Call back later",
+  summary: "Tom was at work and prefers email for now.",
+  captured: [["Prefers", "Email"], ["Next step", "Send comps"]],
+  transcript: [
+    { who: "AI", text: "Hi Tom, this is the MRE Group assistant about your Arlington home.", at: "0:02" },
+    { who: "Lead", text: "I'm at work. Could you email me instead?", at: "0:18" },
+    { who: "AI", text: "Of course. You'll have the comparable sales today.", at: "0:30" },
+  ],
+};

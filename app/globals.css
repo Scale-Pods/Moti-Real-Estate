@@ -124,7 +124,7 @@
 .rowlink:hover { background: rgb(176 141 87 / 0.1); }
 
 /* Pastel palette. Unlayered, so these win over the Stone theme's greys. */
-html[data-astryx-theme] {
+html[data-astryx-theme], html [data-astryx-theme] {
   --color-accent: #2f6f6a;
   --color-accent-muted: #2f6f6a24;
   --color-on-accent: #ffffff;
@@ -162,3 +162,28 @@ html[data-astryx-theme] {
 .timeline li.done::before { background: #2f6f6a; }
 
 .rows-open tbody tr { cursor: pointer; }
+
+/* Open pipeline split bar */
+.stack-bar { display: flex; gap: 3px; height: 14px; }
+.stack-bar i { border-radius: 5px; min-width: 6px; }
+.dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.tone-0 { background: #f2c9a0; }
+.tone-1 { background: #9cc7b5; }
+.tone-2 { background: #2f6f6a; }
+.tone-3 { background: #a9c4e4; }
+.tone-4 { background: #c9bde8; }
+.astryx-progress-bar[data-variant="accent"] .astryx-progress-bar-fill { background-color: #2f6f6a; }
+
+/* Sign-in */
+.login { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); min-height: 100vh; background: #fbf7f1; }
+.login-side { display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 56px; background: #1f4f4b; color: #f6f1e7; }
+.login-side h1 { margin: 0; color: #f6f1e7; font-size: 2.25rem; font-weight: 500; line-height: 1.2; text-wrap: balance; }
+.login-side p, .login-side span { margin: 0; color: #b9d6cf; }
+.login-side ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.login-side li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 12px 0; border-top: 1px solid rgb(246 241 231 / 0.18); }
+.login-side small { color: #b9d6cf; }
+.login-form { display: flex; align-items: center; justify-content: center; padding: 32px 20px; }
+@media (max-width: 860px) {
+  .login { grid-template-columns: minmax(0, 1fr); }
+  .login-side { padding: 32px 24px; }
+}

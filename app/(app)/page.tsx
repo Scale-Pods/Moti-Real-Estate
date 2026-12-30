@@ -19,8 +19,9 @@ import { Skyline } from "@/components/house-art";
 import { ListingCard } from "@/components/listing-card";
 import { ListingDetail } from "@/components/listing-detail";
 import { useState } from "react";
+import { useAgents } from "@/lib/agent-store";
 import {
-  appointments, agents, leads, listings, monthlyVolume, pipelineByStage, weekAppointments,
+  appointments, leads, listings, monthlyVolume, pipelineByStage, weekAppointments,
   transactions, brokerage, money, contractedVolume2027, teamTotals, type Listing,
 } from "@/lib/mock-data";
 
@@ -30,6 +31,7 @@ const stageTotal = pipelineByStage.reduce((s, p) => s + p.count, 0);
 
 export default function OverviewPage() {
   const [openListing, setOpenListing] = useState<Listing | null>(null);
+  const agents = useAgents();
   return (
     <VStack gap={6} padding={8}>
       <PageHeader
@@ -113,17 +115,28 @@ export default function OverviewPage() {
       <Grid columns={{ minWidth: 320, repeat: "fit" }} gap={4}>
         <Card padding={6} elevation="none">
           <VStack gap={4}>
-            <Heading level={3}>Pipeline by stage</Heading>
-            {pipelineByStage.map((p) => (
-              <ProgressBar
-                key={p.stage}
-                label={`${p.stage}: ${p.count} leads`}
-                value={p.count}
-                max={Math.max(...pipelineByStage.map((x) => x.count))}
-                hasValueLabel
-                formatValueLabel={(v) => `${v}`}
-              />
-            ))}
+            <HStack gap={2} justify="between" align="center">
+              <Heading level={3}>Open pipeline</Heading>
+              <Button label="View leads" variant="ghost" size="sm" href="/leads" />
+            </HStack>
+            <HStack gap={2} align="end">
+              <Text type="display-3" weight="medium" hasTabularNumbers>{stageTotal}</Text>
+              <Text type="supporting" color="secondary">active leads</Text>
+            </HStack>
+            <div className="stack-bar" aria-hidden="true">
+              {pipelineByStage.map((p, i) => (
+                <i key={p.stage} className={`tone-${i}`} style={{ flexGrow: p.count }} />
+              ))}
+            </div>
+            <Grid columns={2} gap={3}>
+              {pipelineByStage.map((p, i) => (
+                <HStack key={p.stage} gap={2} align="center">
+                  <span className={`dot tone-${i}`} />
+                  <Text type="supporting">{p.stage}</Text>
+                  <Text type="supporting" weight="semibold" hasTabularNumbers>{p.count}</Text>
+                </HStack>
+              ))}
+            </Grid>
           </VStack>
         </Card>
 

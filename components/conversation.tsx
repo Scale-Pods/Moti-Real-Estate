@@ -176,9 +176,9 @@ function VoiceCall({ call }: { call: Call }) {
   );
 }
 
-export function LeadConversation({ leadId, name }: { leadId: string; name: string }) {
+export function LeadConversation({ leadId, name, initial }: { leadId: string; name: string; initial?: Channel }) {
   const convo = conversations[leadId];
-  const [channel, setChannel] = useState<Channel>(convo?.primary ?? "WhatsApp");
+  const [channel, setChannel] = useState<Channel>(initial ?? convo?.primary ?? "WhatsApp");
   if (!convo) return <Text color="secondary">No conversation yet.</Text>;
 
   const available: Channel[] = [

@@ -17,11 +17,13 @@ import { StatCard } from "@/components/stat-card";
 import { DetailDrawer, Facts, Section } from "@/components/detail";
 import { agentDetails } from "@/lib/mock-details";
 import { useState } from "react";
-import { agents, brokerage, money, teamTotals, type Agent } from "@/lib/mock-data";
+import { brokerage, money, type Agent } from "@/lib/mock-data";
+import { useAgents } from "@/lib/agent-store";
+import { TeamCharts } from "@/components/team-charts";
+import { AddMemberDialog, RemoveMemberDialog } from "@/components/member-dialogs";
+import { UserPlus } from "lucide-react";
 
 const goalMid = (brokerage.goal2027.low + brokerage.goal2027.high) / 2;
-const teamGoal = agents.reduce((s, a) => s + a.volumeGoal, 0);
-
 function paceTone(a: Agent): "success" | "warning" | "error" {
   const pct = a.volumeYTD / a.volumeGoal;
   if (pct >= 0.85) return "success";
@@ -31,6 +33,13 @@ function paceTone(a: Agent): "success" | "warning" | "error" {
 
 export default function TeamPage() {
   const [open, setOpen] = useState<Agent | null>(null);
+  const agents = useAgents();
+  const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<Agent | null>(null);
+  const teamGoal = agents.reduce((s, a) => s + a.volumeGoal, 0);
+  const volume = agents.reduce((s, a) => s + a.volumeYTD, 0);
+  const appointments = agents.reduce((s, a) => s + a.appointments, 0);
+  const calls = agents.reduce((s, a) => s + a.callsMade, 0);
   const extra = open ? agentDetails[open.id] : null;
   const ranked = [...agents].sort((a, b) => b.volumeYTD - a.volumeYTD);
 
@@ -40,15 +49,22 @@ export default function TeamPage() {
         eyebrow="Operations · Team accountability"
         title="Team"
         description="Volume, activity and response time for every agent, against the goals that set the 2027 plan."
-        actions={<Button label="Export team report" variant="secondary" size="sm" />}
+        actions={
+          <>
+            <Button label="Export team report" variant="secondary" size="sm" />
+            <Button label="Add member" variant="primary" size="sm" icon={<UserPlus size={16} />} onClick={() => setAdding(true)} />
+          </>
+        }
       />
 
       <Grid columns={{ minWidth: 200, repeat: "fit" }} gap={4}>
-        <StatCard label="Team volume, 2026" value={money(teamTotals.volumeYTD)} change={`${Math.round((teamTotals.volumeYTD / teamGoal) * 100)}% of the team goal`} />
+        <StatCard label="Team volume, 2026" value={money(volume)} change={`${Math.round((volume / teamGoal) * 100)}% of the team goal`} />
         <StatCard label="2027 target midpoint" value={money(goalMid)} change="Range $30M to $35M" />
-        <StatCard label="Appointments, 2026" value={String(teamTotals.appointments)} change="+12% vs last year" changeTone="up" />
-        <StatCard label="Calls logged, 2026" value={teamTotals.calls.toLocaleString("en-US")} change="Target 80 per agent per week" />
+        <StatCard label="Appointments, 2026" value={String(appointments)} change="+12% vs last year" changeTone="up" />
+        <StatCard label="Calls logged, 2026" value={calls.toLocaleString("en-US")} change="Target 80 per agent per week" />
       </Grid>
+
+      <TeamCharts agents={agents} />
 
       <Card padding={6} elevation="none">
         <VStack gap={5}>
@@ -120,13 +136,19 @@ export default function TeamPage() {
                 key: "response",
                 header: "Median response",
                 align: "end",
-                renderCell: (a: Agent) => <Text hasTabularNumbers>{a.responseMinutes} min</Text>,
+                renderCell: (a: Agent) => <Text hasTabularNumbers>{a.responseMinutes ? `${a.responseMinutes} min` : "–"}</Text>,
               },
               {
                 key: "score",
                 header: "Activity",
                 align: "end",
                 renderCell: (a: Agent) => <Badge label={String(a.activityScore)} variant={a.activityScore >= 85 ? "success" : a.activityScore >= 70 ? "warning" : "neutral"} />,
+              },
+              {
+                key: "remove",
+                header: "",
+                align: "end",
+                renderCell: (a: Agent) => <Button label="Remove" variant="ghost" size="sm" isDisabled={agents.length === 1} onClick={() => setRemoving(a)} />,
               },
             ]}
           />
@@ -165,6 +187,8 @@ export default function TeamPage() {
           </VStack>
         </Card>
       </Grid>
+      <AddMemberDialog isOpen={adding} onClose={() => setAdding(false)} />
+      <RemoveMemberDialog member={removing} team={agents} onClose={() => setRemoving(null)} />
       <DetailDrawer isOpen={!!open} onClose={() => setOpen(null)} title={open?.name ?? ""} subtitle={open ? `${open.role} · ${open.market}` : undefined}>
         {open && extra ? (
           <>

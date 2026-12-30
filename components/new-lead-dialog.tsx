@@ -11,7 +11,8 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { Selector } from "@astryxdesign/core/Selector";
 import { addLead } from "@/lib/lead-store";
-import { agents, type Lead, type LeadSource } from "@/lib/mock-data";
+import { useAgents } from "@/lib/agent-store";
+import { type Lead, type LeadSource } from "@/lib/mock-data";
 
 const empty = {
   name: "", phone: "", email: "", area: "", budget: "", notes: "",
@@ -20,6 +21,7 @@ const empty = {
 
 export function NewLeadDialog({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const router = useRouter();
+  const agents = useAgents();
   const [form, setForm] = useState(empty);
   const [tried, setTried] = useState(false);
   const set = (key: keyof typeof empty) => (value: string | null) => setForm((f) => ({ ...f, [key]: value ?? "" }));
@@ -41,7 +43,7 @@ export function NewLeadDialog({ isOpen, onClose }: { isOpen: boolean; onClose: (
       intent: form.intent as Lead["intent"],
       source: form.source as LeadSource,
       timeframe: form.timeframe,
-      agent: form.agent || agents[0].name,
+      agent: agents.find((a) => a.name === form.agent)?.name ?? agents[0].name,
     });
     close();
     router.push("/leads");

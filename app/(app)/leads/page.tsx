@@ -14,15 +14,14 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Divider } from "@astryxdesign/core/Divider";
-import { DetailDrawer, Facts, Section, Timeline, openable } from "@/components/detail";
+import { openable } from "@/components/detail";
+import { LeadDetail } from "@/components/lead-detail";
 import { leadFunnel, leadProfiles, leadSources } from "@/lib/mock-details";
-import { LeadConversation } from "@/components/conversation";
 import { ImportLeadsDialog } from "@/components/import-leads-dialog";
 import { useLeads } from "@/lib/lead-store";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
-import { listings, money, pipelineByStage, type Lead, type LeadStage } from "@/lib/mock-data";
-import { ExternalLink } from "lucide-react";
+import { pipelineByStage, type Lead, type LeadStage } from "@/lib/mock-data";
 
 const stageTone: Record<LeadStage, "neutral" | "info" | "success" | "warning"> = {
   New: "info",
@@ -223,47 +222,7 @@ export default function LeadsPage() {
 
       <ImportLeadsDialog isOpen={importOpen} onClose={() => setImportOpen(false)} />
 
-      <DetailDrawer isOpen={!!selected} onClose={() => setSelected(null)} title={selected?.name ?? ""} subtitle={selected ? `${selected.id} · ${selected.source}` : undefined} width={560}>
-        {selected ? (
-          <>
-            <VStack gap={2}>
-              <Text type="label" color="secondary">Qualification score</Text>
-              <ProgressBar label="Lead score" value={selected.score} max={100} hasValueLabel />
-            </VStack>
-            <Facts items={[["Looking to", `${selected.intent} in ${selected.area}`], ["Budget", selected.budget], ["Timeframe", selected.timeframe], ["Routed to", selected.agent]]} />
-            <HStack gap={2}>
-              <Button label="Open in Follow Up Boss" variant="secondary" icon={<ExternalLink size={16} />} />
-              <Button label="Book a showing" variant="primary" />
-            </HStack>
-            <Section title="Contact">
-              <Facts items={[["Phone", leadProfiles[selected.id].phone], ["Email", leadProfiles[selected.id].email], ["Prefers", leadProfiles[selected.id].contactBy], ["Financing", leadProfiles[selected.id].financing]]} />
-            </Section>
-            <Section title="Looking for">
-              <HStack gap={2} wrap="wrap">
-                {leadProfiles[selected.id].wants.map((w) => <Badge key={w} label={w} variant="neutral" />)}
-              </HStack>
-              <Text color="secondary">{leadProfiles[selected.id].notes}</Text>
-              <Text weight="medium">Next step: {leadProfiles[selected.id].next}</Text>
-              {listings.filter((h) => leadProfiles[selected.id].matches.includes(h.id)).map((h) => (
-                <Text key={h.id} type="supporting">Matching listing: {h.address}, {h.area} · {money(h.price)}</Text>
-              ))}
-            </Section>
-            <Section title="Activity">
-              <Timeline
-                items={[
-                  { title: "Lead captured", meta: `From ${selected.source}`, done: true },
-                  { title: "Scored and routed", meta: `Score ${selected.score}, assigned to ${selected.agent}`, done: true },
-                  { title: selected.replied ? "Replied" : "Waiting for a reply", meta: selected.lastTouch, done: selected.replied },
-                  { title: "Appointment", meta: selected.stage === "Appointment" ? "Booked" : "Not booked yet", done: selected.stage === "Appointment" },
-                ]}
-              />
-            </Section>
-            <Section title="Conversation">
-              <LeadConversation key={selected.id} leadId={selected.id} name={selected.name} />
-            </Section>
-          </>
-        ) : null}
-      </DetailDrawer>
+      <LeadDetail lead={selected} onClose={() => setSelected(null)} />
     </VStack>
   );
 }
